@@ -224,12 +224,67 @@ CMenuFramework::CMenuBannerBitmap::CMenuBannerBitmap()
 	// decoration, must not take keyboard focus
 	SetBits( iFlags, QMF_INACTIVE );
 	SetRect( UI_BANNER_POSX, UI_BANNER_POSY, UI_BANNER_WIDTH, UI_BANNER_HEIGHT );
+	SetCharSize( QM_BIGFONT ); // BLACKLINE: matches hTitle*Blur used for text titles
+}
+
+// BLACKLINE: titles for text-mode banners, so a menu shows its title even when it was not
+// opened by clicking a button (a click copies that button's label over it, see
+// PrepareBannerAnimation). Keys match the labels of the buttons that open each menu.
+static const char *UI_BannerTitle( const char *pic )
+{
+	static const struct { const char *pic, *title; } titles[] =
+	{
+		{ "head_advanced",      "Adv. Controls" },
+		{ "head_advoptions",    "Adv. Options" },
+		{ "head_audio",         "GameUI_Audio" },
+		{ "head_config",        "GameUI_Options" },
+		{ "head_controls",      "Controls" },
+		{ "head_creategame",    "GameUI_GameMenu_CreateServer" },
+		{ "head_custom",        "GameUI_ChangeGame" },
+		{ "head_customize",     "GameUI_GameMenu_Customize" },
+		{ "head_gameopts",      "GameUI_MultiplayerAdvanced" },
+		{ "head_gamepad",       "GameUI_Joystick" },
+		{ "head_gyro",          "Gyro" },
+		{ "head_inetgames",     "Internet game" },
+		{ "head_lan",           "LAN game" },
+		{ "head_load",          "GameUI_LoadGame" },
+		{ "head_multi",         "GameUI_Multiplayer" },
+		{ "head_newgame",       "GameUI_NewGame" },
+		{ "head_practice",      "Practice" },
+		{ "head_save",          "GameUI_SaveGame" },
+		{ "head_saveload",      "Save\\Load Game" },
+		{ "head_touch",         "Touch" },
+		{ "head_touch_buttons", "Touch buttons" },
+		{ "head_touch_options", "Touch options" },
+		{ "head_video",         "GameUI_Video" },
+		{ "head_vidmodes",      "Video modes" },
+		{ "head_vidoptions",    "Video options" },
+	};
+
+	const char *name = strrchr( pic, '/' );
+	name = name ? name + 1 : pic;
+
+	for( size_t i = 0; i < ARRAYSIZE( titles ); i++ )
+	{
+		if( !stricmp( name, titles[i].pic ))
+			return L( titles[i].title );
+	}
+	return nullptr;
 }
 
 void CMenuFramework::CMenuBannerBitmap::SetPicture(const char *pic)
 {
 	if( uiStatic.lowmemory || uiStatic.hideBanners )
 		return;
+
+	// BLACKLINE: text mode draws the title in the theme colors (see Draw below)
+	if( uiStatic.renderPicbuttonText )
+	{
+		const char *title = UI_BannerTitle( pic );
+		if( title )
+			szName = title;
+		return;
+	}
 
 	image.Load( pic );
 }
@@ -245,13 +300,14 @@ void CMenuFramework::CMenuBannerBitmap::Draw( Point pt, Size sz )
 	}
 	else
 	{
-		UI_DrawString( uiStatic.hHeavyBlur, pt,
+		// BLACKLINE: big title font with an accent-colored glow under the text
+		UI_DrawString( uiStatic.hTitleHeavyBlur, pt,
 			sz,
 			szName,
-			uiPromptTextColor, m_scChSize,
+			uiPromptFocusColor, m_scChSize,
 			QM_LEFT, ETF_ADDITIVE | ETF_NOSIZELIMIT | ETF_FORCECOL );
 
-		UI_DrawString( uiStatic.hLightBlur, pt,
+		UI_DrawString( uiStatic.hTitleLightBlur, pt,
 			sz,
 			szName,
 			uiPromptTextColor, m_scChSize,

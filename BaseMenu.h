@@ -96,6 +96,8 @@ typedef struct
 	HFont hBoldFont;
 	HFont hLightBlur;
 	HFont hHeavyBlur;
+	HFont hTitleLightBlur; // BLACKLINE: big glow fonts for text-mode menu titles
+	HFont hTitleHeavyBlur;
 
 	bool	m_fDemosPlayed;
 	bool	m_fNoOldBackground;
@@ -287,6 +289,7 @@ void UI_Controls_Menu( void );
 void UI_AdvControls_Menu( void );
 void UI_GameOptions_Menu( void );
 void UI_CreateGame_Menu( void );
+void UI_Practice_Menu( void );	// BLACKLINE
 void UI_Audio_Menu( void );
 void UI_Video_Menu( void );
 void UI_VidOptions_Menu( void );

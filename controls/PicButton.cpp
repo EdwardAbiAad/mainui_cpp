@@ -312,7 +312,8 @@ void CMenuPicButton::Draw( )
 	{
 		const uint heavy_blur_flags = ETF_NOSIZELIMIT | ETF_FORCECOL;
 		const uint light_blur_flags = ETF_NOSIZELIMIT | ETF_FORCECOL | ETF_ADDITIVE;
-		CColor light_blur_color, heavy_blur_color = colorBase;
+		// BLACKLINE: the hover/press glow uses the accent color, the label keeps colorBase
+		CColor light_blur_color, heavy_blur_color = colorFocus;
 		Point pos = m_scPos;
 
 		if( iFlags & QMF_GRAYED )

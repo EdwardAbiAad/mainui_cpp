@@ -70,9 +70,9 @@ private:
 	CMenuPicButton	configuration;
 	CMenuPicButton	saveRestore;
 	CMenuPicButton	worldMap;  // CZ:DS
+	CMenuPicButton	practice;	// BLACKLINE: a match against AI bots
 	CMenuPicButton	multiPlayer;
 	CMenuPicButton	customGame;
-	CMenuPicButton	previews;
 	CMenuPicButton	quit;
 
 	// buttons on top right. Maybe should be drawn if fullscreen == 1?
@@ -96,7 +96,7 @@ void CMenuMain::QuitDialogCb()
 	if( CL_IsActive() && EngFuncs::GetCvarFloat( "host_serverstate" ) && EngFuncs::GetCvarFloat( "maxplayers" ) == 1.0f )
 		dialog.SetMessage( L( "StringsList_235" ) );
 	else
-		dialog.SetMessage( L( "GameUI_QuitConfirmationText" ) );
+		dialog.SetMessage( L( "Are you sure you want to quit?" ) );
 
 	dialog.onPositive.SetCommand( false, "quit \"menu dialog\"\n" );
 	dialog.Show();
@@ -202,6 +202,11 @@ void CMenuMain::_Init( void )
 	hazardCourse.onReleasedClActive = VoidCb( &CMenuMain::HazardCourseDialogCb );
 	hazardCourse.onReleased = VoidCb( &CMenuMain::HazardCourseCb );
 
+	practice.SetNameAndStatus( L( "Practice" ), L( "Play a match against AI bots" ) );
+	practice.SetPicture( PC_NEW_GAME );
+	practice.iFlags |= QMF_NOTIFY;
+	practice.onReleased = UI_Practice_Menu;
+
 	multiPlayer.SetNameAndStatus( L( "GameUI_Multiplayer" ), L( "StringsList_198" ) );
 	multiPlayer.SetPicture( PC_MULTIPLAYER );
 	multiPlayer.iFlags |= QMF_NOTIFY;
@@ -226,12 +231,9 @@ void CMenuMain::_Init( void )
 	customGame.iFlags |= QMF_NOTIFY;
 	customGame.onReleased = UI_CustomGame_Menu;
 
-	previews.SetNameAndStatus( L( "Previews" ), L( "StringsList_400" ) );
-	previews.SetPicture( PC_PREVIEWS );
-	previews.iFlags |= QMF_NOTIFY;
-	SET_EVENT( previews.onReleased, EngFuncs::ShellExecute( MenuStrings[ IDS_MEDIA_PREVIEWURL ], NULL, false ) );
+	// BLACKLINE: no "Previews" button (it advertised Valve's product lineup)
 
-	quit.SetNameAndStatus( L( "GameUI_GameMenu_Quit" ), L( "GameUI_QuitConfirmationText" ) );
+	quit.SetNameAndStatus( L( "GameUI_GameMenu_Quit" ), L( "StringsList_196" ) ); // "Quit playing <game title>"
 	quit.SetPicture( PC_QUIT );
 	quit.iFlags |= QMF_NOTIFY;
 	quit.onReleased = VoidCb( &CMenuMain::QuitDialogCb );
@@ -259,12 +261,6 @@ void CMenuMain::_Init( void )
 
 	if ( gMenu.m_gameinfo.gamemode == GAME_SINGLEPLAYER_ONLY )
 		multiPlayer.SetGrayed( true );
-
-	// too short execute string - not a real command
-	if( strlen( MenuStrings[IDS_MEDIA_PREVIEWURL] ) <= 3 )
-	{
-		previews.SetGrayed( true );
-	}
 
 	// server.dll needs for reading savefiles or startup newgame
 	if( !EngFuncs::CheckGameDll( ))
@@ -305,12 +301,12 @@ void CMenuMain::_Init( void )
 	if ( bShowSaveRestore )
 		AddItem( saveRestore );
 
+	AddItem( practice );
 	AddItem( multiPlayer );
 
 	if ( bCustomGame )
 		AddItem( customGame );
 
-	AddItem( previews );
 	AddItem( quit );
 	AddItem( minimizeBtn );
 	AddItem( quitButton );
@@ -335,11 +331,11 @@ void CMenuMain::VidInit( bool connected )
 	minimizeBtn.SetRect( uiStatic.width - 72, 13, 32, 32 );
 	quitButton.SetRect( uiStatic.width - 36, 13, 32, 32 );
 
-	previews.SetCoord( hoffset, previews_voffset );
+	// Quit keeps its original slot; the rest move down one row into the old Previews slot
 	quit.SetCoord( hoffset, previews_voffset + ygap );
 
 	// let's start calculating positions
-	int yoffset = previews_voffset - ygap;
+	int yoffset = previews_voffset;
 
 	if( bCustomGame )
 	{
@@ -348,6 +344,9 @@ void CMenuMain::VidInit( bool connected )
 	}
 
 	multiPlayer.SetCoord( hoffset, yoffset );
+	yoffset -= ygap;
+
+	practice.SetCoord( hoffset, yoffset );
 	yoffset -= ygap;
 
 	bool single = gpGlobals->maxClients < 2;

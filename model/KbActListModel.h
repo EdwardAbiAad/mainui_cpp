@@ -197,7 +197,9 @@ private:
 	static void FormatLabel( const char *token, char *out, size_t size )
 	{
 		const char *text = token[0] == '#' ? L( token ) : token;
-		snprintf( out, size, "^6%s^7", text );
+		// BLACKLINE: no color code, so the row uses the table's theme colors (and the
+		// selection highlight) instead of the fixed orange ^6
+		snprintf( out, size, "%s", text );
 	}
 
 	static void FormatKey( int key, char *out, size_t size )
@@ -210,10 +212,8 @@ private:
 		if( !s )
 			return;
 
-		if( !strnicmp( s, "MOUSE", 5 ))
-			snprintf( out, size, "^5%s^7", s );
-		else
-			snprintf( out, size, "^3%s^7", s );
+		// BLACKLINE: keys use the row's theme color (was yellow ^3, mouse buttons cyan ^5)
+		snprintf( out, size, "%s", s );
 	}
 };
 

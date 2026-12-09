@@ -1206,6 +1206,12 @@ void UI_Init( void )
 	// show cl_predict dialog
 	EngFuncs::CvarRegister( "menu_mp_firsttime2", "1", FCVAR_ARCHIVE );
 
+	// BLACKLINE: the Practice page's last choices (menus/Practice.cpp)
+	EngFuncs::CvarRegister( "ui_practice_map", "", FCVAR_ARCHIVE );
+	EngFuncs::CvarRegister( "ui_practice_mode", "0", FCVAR_ARCHIVE );
+	EngFuncs::CvarRegister( "ui_practice_size", "3", FCVAR_ARCHIVE );	// 4 vs 4
+	EngFuncs::CvarRegister( "ui_practice_skill", "1", FCVAR_ARCHIVE );	// normal
+
 	for( CMenuEntry *entry = s_pEntries; entry; entry = entry->m_pNext )
 	{
 		if( entry->m_szCommand && entry->m_pfnShow )
@@ -1229,7 +1235,9 @@ void UI_Init( void )
 	// CZ:DS has no WON menu graphics, don't let the ones from valve show through
 	// and its background has the title in the top left corner, keep it in view when cropped
 	const bool czds = UI_IsCZDS();
-	uiStatic.renderPicbuttonText = ( gMenu.m_gameinfo.flags & GFL_RENDER_PICBUTTON_TEXT ) || czds;
+	// BLACKLINE: always render buttons and menu titles with the font renderer, so they
+	// follow gfx/shell/colors.lst instead of the yellow WON btns_main.bmp / head_*.tga art
+	uiStatic.renderPicbuttonText = true;
 	uiStatic.hideBanners = czds;
 	uiStatic.backgroundTopLeft = czds;
 

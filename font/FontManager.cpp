@@ -97,6 +97,15 @@ void CFontManager::VidInit( void )
 			uiStatic.hHeavyBlur = CFontBuilder( DEFAULT_MENUFONT, UI_MED_CHAR_HEIGHT * scale, DEFAULT_WEIGHT )
 				.SetBlurParams( 8 * scale, 2.0f )
 				.Create();
+
+			// BLACKLINE: menu titles are drawn as text (no WON head_*.tga banners)
+			uiStatic.hTitleLightBlur = CFontBuilder( DEFAULT_MENUFONT, UI_BIG_CHAR_HEIGHT * scale, DEFAULT_WEIGHT )
+				.SetBlurParams( 3 * scale, 1.25f )
+				.Create();
+
+			uiStatic.hTitleHeavyBlur = CFontBuilder( DEFAULT_MENUFONT, UI_BIG_CHAR_HEIGHT * scale, DEFAULT_WEIGHT )
+				.SetBlurParams( 12 * scale, 2.0f )
+				.Create();
 		}
 
 		uiStatic.hConsoleFont = CFontBuilder( DEFAULT_CONFONT, UI_CONSOLE_CHAR_HEIGHT * scale, 500 )

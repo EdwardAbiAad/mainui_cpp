@@ -63,6 +63,7 @@ public:
 	CMenuCheckBox	filtering;
 	CMenuCheckBox	detailtex;
 	CMenuCheckBox	hudscale;
+	CMenuCheckBox	fpscounter;	// BLACKLINE: bl_hud_fps
 	CMenuYesNoMessageBox	msgBox;
 
 	HIMAGE		hTestImage;
@@ -106,6 +107,7 @@ void CMenuVidOptions::SaveAndPopMenu( void )
 	overbright.WriteCvar();
 	filtering.WriteCvar();
 	hudscale.WriteCvar();
+	fpscounter.WriteCvar();
 	// gamma and brightness is already written
 
 	CMenuFramework::SaveAndPopMenu();
@@ -224,6 +226,20 @@ void CMenuVidOptions::_Init( void )
 	hudscale.SetCoord( 72, height );
 	height += 50;
 
+	// BLACKLINE: under the gamma preview (the left column is full)
+	fpscounter.szName = L( "Show FPS counter" );
+	fpscounter.SetCoord( 390, 700 );
+	SET_EVENT_MULTI( fpscounter.onCvarWrite,
+	{
+		CMenuCheckBox *cb = (CMenuCheckBox *)pSelf;
+
+		// keep the detailed mode (bl_hud_fps 2) when it stays on
+		if( !cb->bChecked )
+			EngFuncs::CvarSetValue( cb->CvarName(), 0.0f );
+		else if( EngFuncs::GetCvarFloat( cb->CvarName() ) < 1.0f )
+			EngFuncs::CvarSetValue( cb->CvarName(), 1.0f );
+	});
+
 	msgBox.SetMessage( L( "^1WARNING: This is an experimental option and turning it on might break mods!^7\n\nReload the game or reconnect to the server to apply the settings."));
 	msgBox.onNegative.pExtra = &hudscale;
 	SET_EVENT_MULTI( msgBox.onNegative,
@@ -283,6 +299,7 @@ void CMenuVidOptions::_Init( void )
 	AddItem( overbright );
 	AddItem( filtering );
 	AddItem( hudscale );
+	AddItem( fpscounter );
 	AddItem( testImage );
 
 #if LEGACY_VIEWSIZE
@@ -298,6 +315,7 @@ void CMenuVidOptions::_Init( void )
 	overbright.LinkCvar( "gl_overbright" );
 	// skip filtering.LinkCvar, different names in ref_gl and ref_soft
 	hudscale.LinkCvar( "hud_scale" );
+	fpscounter.LinkCvar( "bl_hud_fps" );
 }
 
 void CMenuVidOptions::_VidInit()
