@@ -312,6 +312,19 @@ void CMenuFramework::CMenuBannerBitmap::Draw( Point pt, Size sz )
 			szName,
 			uiPromptTextColor, m_scChSize,
 			QM_LEFT, ETF_ADDITIVE | ETF_NOSIZELIMIT | ETF_FORCECOL );
+
+		// BLACKLINE: the logo's split rule under the title, half brand blue, half brand red
+		// (not while the title is flying in from a button)
+		if( sz.w == m_scSize.w && sz.h == m_scSize.h && szName && szName[0] )
+		{
+			int w = g_FontMgr->GetTextWideScaled( uiStatic.hTitleLightBlur, szName, m_scChSize );
+			int t = (int)( 3 * uiStatic.scaleY + 0.5f );
+			int y = pt.y + sz.h / 2 + m_scChSize * 3 / 4;
+			if( t < 2 ) t = 2;
+			if( w < 8 * t ) w = 8 * t;
+			UI_FillRect( pt.x, y, w / 2, t, PackRGB( 45, 108, 223 ));
+			UI_FillRect( pt.x + w / 2, y, w - w / 2, t, PackRGB( 215, 38, 61 ));
+		}
 	}
 }
 

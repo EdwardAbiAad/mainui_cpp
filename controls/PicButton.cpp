@@ -324,6 +324,22 @@ void CMenuPicButton::Draw( )
 		pos.x += 7 * uiStatic.scaleX;
 		pos.y -= uiStatic.scaleY;
 
+		// BLACKLINE: the focused button gets a brand-blue marker and a faint band that
+		// fade out with the glow when the cursor leaves
+		if( !( iFlags & QMF_GRAYED ))
+		{
+			int fa = ( this == m_pParent->ItemAtCursor() ) ? 255 : ( a > 0 ? ( a > 255 ? 255 : a ) : 0 );
+			if( fa > 0 )
+			{
+				int bw = (int)( 3 * uiStatic.scaleX + 0.5f ), inset = m_scSize.h / 6;
+				if( bw < 2 ) bw = 2;
+				UI_FillRect( m_scPos.x - 2 * bw, m_scPos.y + inset, bw, m_scSize.h - 2 * inset,
+					PackAlpha( uiInputTextColor, fa ));
+				UI_FillRect( m_scPos.x - bw, m_scPos.y + inset, m_scSize.w + bw, m_scSize.h - 2 * inset,
+					PackAlpha( uiInputTextColor, fa * 34 / 255 ));
+			}
+		}
+
 		if( this != m_pParent->ItemAtCursor() )
 		{
 			if( a > 0 )

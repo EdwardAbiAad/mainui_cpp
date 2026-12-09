@@ -112,6 +112,20 @@ CMenuBackgroundBitmap::Draw
 */
 void CMenuBackgroundBitmap::Draw()
 {
+	DrawPicture();
+
+	// BLACKLINE: every page but the main menu pushes the splash art back with a wash of
+	// the brand's ink black, so lists and options read cleanly over the logo
+	if( bForceColor || EngFuncs::ClientInGame() )
+		return;
+	CMenuBaseWindow *top = uiStatic.menu.Current();
+	if( !top || ( top->szName && !strcmp( top->szName, "CMenuMain" )))
+		return;
+	UI_FillRect( m_scPos, m_scSize, PackRGBA( 11, 11, 13, 176 ));
+}
+
+void CMenuBackgroundBitmap::DrawPicture()
+{
 	if( bForceColor )
 	{
 		DrawColor();

@@ -398,9 +398,9 @@ void CSCR_SaveToFile( const char *filename, const char *description, scrvardef_t
 	buffer.AppendFormat( "\n\n" );
 
 	if( !stricmp( description, "INFO_OPTIONS" ) )
-		buffer.AppendFormat( "// Half-Life User Info Configuration Layout Script (stores last settings chosen, too)\n" );
+		buffer.AppendFormat( "// BLACKLINE User Info Configuration Layout Script (stores last settings chosen, too)\n" );
 	else
-		buffer.AppendFormat( "// Half-Life Server Configuration Layout Script (stores last settings chosen, too)\n" );
+		buffer.AppendFormat( "// BLACKLINE Server Configuration Layout Script (stores last settings chosen, too)\n" );
 	
 	buffer.AppendFormat( "// File generated:  %s\n", timeBuf );
 	buffer.AppendFormat( "//\n" );

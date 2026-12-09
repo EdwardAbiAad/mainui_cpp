@@ -56,6 +56,7 @@ private:
 	};
 
 	void DrawSteamBackgroundLayout( Point p, int xOffset, int yOffset, float xScale, float yScale );
+	void DrawPicture();	// BLACKLINE: the old Draw(); Draw() dims it behind sub-pages
 	void DrawColor();
 	void DrawInGameBackground();
 

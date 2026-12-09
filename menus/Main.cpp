@@ -166,9 +166,9 @@ void CMenuMain::_Init( void )
 		bTrainMap = true;
 	else bTrainMap = false;
 
-	if( EngFuncs::GetCvarFloat( "host_allow_changegame" ))
-		bCustomGame = true;
-	else bCustomGame = false;
+	// BLACKLINE: a standalone game, so no "Change game" page (it listed the engine's base
+	// folder as another game)
+	bCustomGame = false;
 
 	// console
 	console.SetNameAndStatus( L( "GameUI_Console" ), L( "Show console" ) );
