@@ -34,11 +34,35 @@ private:
 
 public:
 	typedef CMenuFramework BaseClass;
-	CMenuOptions() : CMenuFramework("CMenuOptions") { }
+	CMenuOptions() : CMenuFramework("CMenuOptions"), upToDate( true ) { }
 
-	// update dialog
+	// BLACKLINE: update dialog (a newer version is known) and the "nothing newer" notice
+	void UpdateCb();
 	CMenuYesNoMessageBox msgBox;
+	CMenuYesNoMessageBox upToDate;
+	char szMsg[192];
 };
+
+void CMenuOptions::UpdateCb()
+{
+	const char *newver = EngFuncs::GetCvarString( "bl_update_version" );
+
+	if( newver[0] )
+	{
+		snprintf( szMsg, sizeof( szMsg ),
+			"BLACKLINE v%s is available.\nThe game closes, updates itself\nand starts again.", newver );
+		msgBox.SetMessage( szMsg );
+		msgBox.Show();
+		return;
+	}
+
+	// ask again for next time: the answer shows up as the Update button in the main menu
+	EngFuncs::ClientCmd( false, "bl_update_check\n" );
+	snprintf( szMsg, sizeof( szMsg ), "BLACKLINE v%s is installed.\nNo newer version was found.",
+		EngFuncs::GetCvarString( "bl_version" ));
+	upToDate.SetMessage( szMsg );
+	upToDate.Show();
+}
 
 /*
 =================
@@ -49,10 +73,11 @@ void CMenuOptions::_Init( void )
 {
 	banner.SetPicture( ART_BANNER );
 
-	msgBox.SetMessage( L( "Check the Internet for updates?" ) );
-	SET_EVENT( msgBox.onPositive, UI_OpenUpdatePage( false, true ) );
-
+	msgBox.SetPositiveButton( L( "Update" ), PC_UPDATE );
+	msgBox.SetNegativeButton( L( "Later" ), PC_CANCEL );
+	msgBox.onPositive.SetCommand( false, "bl_update_install\n" );
 	msgBox.Link( this );
+	upToDate.Link( this );
 
 	AddItem( banner );
 	AddButton( L( "Controls" ), L( "Change keyboard and mouse settings" ),
@@ -66,7 +91,7 @@ void CMenuOptions::_Init( void )
 	AddButton( L( "GameUI_Joystick" ), L( "Change gamepad axis and button settings" ),
 		PC_GAMEPAD, UI_GamePad_Menu, QMF_NOTIFY, 'g' );
 	AddButton( L( "Update" ), L( "Check for updates" ),
-		PC_UPDATE, msgBox.MakeOpenEvent(), QMF_NOTIFY );
+		PC_UPDATE, VoidCb( &CMenuOptions::UpdateCb ), QMF_NOTIFY );
 	AddButton( L( "Done" ), L( "Go back to the Main menu" ),
 		PC_DONE, VoidCb( &CMenuOptions::Hide ), QMF_NOTIFY );
 }

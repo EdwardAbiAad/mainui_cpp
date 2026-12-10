@@ -30,6 +30,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "gameinfo.h"
 #include "AnimatedBanner.h"
 #include "MovieBanner.h"
+#include <ctype.h>
+#include <string.h>
 
 #define ART_MINIMIZE_N	"gfx/shell/min_n"
 #define ART_MINIMIZE_F	"gfx/shell/min_f"
@@ -37,6 +39,12 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #define ART_CLOSEBTN_N	"gfx/shell/cls_n"
 #define ART_CLOSEBTN_F	"gfx/shell/cls_f"
 #define ART_CLOSEBTN_D	"gfx/shell/cls_d"
+
+// BLACKLINE: the official server that Play Online joins. The first word of official_server.txt
+// in the game folder (address:port) replaces the built-in address, so the server can move
+// without a new menu build.
+#define OFFICIAL_SERVER_FILE	"official_server.txt"
+#define OFFICIAL_SERVER_DEFAULT	""	// the address ships in OFFICIAL_SERVER_FILE, never in the code
 
 class CMenuMain: public CMenuFramework
 {
@@ -46,6 +54,8 @@ public:
 	bool KeyDown( int key ) override;
 
 	void QuitDialogCb();
+	void PlayOnlineCb();	// BLACKLINE: join the official server (also console: menu_playonline)
+	void UpdateDialogCb();	// BLACKLINE: offer the newer version found by bl_update_check
 
 private:
 	void _Init() override;
@@ -70,7 +80,10 @@ private:
 	CMenuPicButton	configuration;
 	CMenuPicButton	saveRestore;
 	CMenuPicButton	worldMap;  // CZ:DS
+	CMenuPicButton	playOnline;	// BLACKLINE: join the official server
 	CMenuPicButton	practice;	// BLACKLINE: a match against AI bots
+	CMenuPicButton	update;		// BLACKLINE: shown once bl_update_check has found a newer version
+	CMenuAction	versionLabel;	// BLACKLINE: installed version, bottom left
 	CMenuPicButton	multiPlayer;
 	CMenuPicButton	customGame;
 	CMenuPicButton	quit;
@@ -81,6 +94,13 @@ private:
 
 	// quit dialog
 	CMenuYesNoMessageBox dialog;
+
+	// BLACKLINE: update dialog and the texts made from the bl_version / bl_update_version cvars
+	CMenuYesNoMessageBox updateDialog;
+	char szVersion[32];
+	char szUpdateName[48];
+	char szUpdateMsg[192];
+	bool bUpdateFound;
 
 	bool bTrainMap;
 	bool bCustomGame;
@@ -100,6 +120,68 @@ void CMenuMain::QuitDialogCb()
 
 	dialog.onPositive.SetCommand( false, "quit \"menu dialog\"\n" );
 	dialog.Show();
+}
+
+/*
+=================
+CMenuMain::PlayOnlineCb
+
+BLACKLINE: connect to the official server
+=================
+*/
+void CMenuMain::PlayOnlineCb()
+{
+	char addr[128];
+	Q_strncpy( addr, OFFICIAL_SERVER_DEFAULT, sizeof( addr ));
+
+	char *afile = (char *)EngFuncs::COM_LoadFile( OFFICIAL_SERVER_FILE, NULL );
+	if( afile )
+	{
+		char token[128];
+		if( EngFuncs::COM_ParseFile( afile, token, sizeof( token )) && token[0] )
+		{
+			// an address only: letters, digits and . : - [ ] (nothing that could start another command)
+			bool ok = true;
+			for( const char *p = token; *p; p++ )
+			{
+				if( !isalnum( (unsigned char)*p ) && !strchr( ".:-[]", *p ))
+				{
+					ok = false;
+					break;
+				}
+			}
+			if( ok )
+				Q_strncpy( addr, token, sizeof( addr ));
+			else
+				Con_Printf( "Play Online: bad address in %s\n", OFFICIAL_SERVER_FILE );
+		}
+		EngFuncs::COM_FreeFile( afile );
+	}
+
+	if( !addr[0] )
+	{
+		Con_Printf( "Play Online: no server address in %s\n", OFFICIAL_SERVER_FILE );
+		return;
+	}
+
+	EngFuncs::ClientCmdF( false, "connect \"%s\"\n", addr );
+	UI_ConnectionProgress_Connect( "" );
+}
+
+/*
+=================
+CMenuMain::UpdateDialogCb
+
+BLACKLINE: bl_update_install starts Update.bat and closes the game
+=================
+*/
+void CMenuMain::UpdateDialogCb()
+{
+	updateDialog.SetMessage( szUpdateMsg );
+	updateDialog.SetPositiveButton( L( "Update" ), PC_UPDATE );
+	updateDialog.SetNegativeButton( L( "Later" ), PC_CANCEL );
+	updateDialog.onPositive.SetCommand( false, "bl_update_install\n" );
+	updateDialog.Show();
 }
 
 void CMenuMain::DisconnectCb()
@@ -202,10 +284,31 @@ void CMenuMain::_Init( void )
 	hazardCourse.onReleasedClActive = VoidCb( &CMenuMain::HazardCourseDialogCb );
 	hazardCourse.onReleased = VoidCb( &CMenuMain::HazardCourseCb );
 
+	playOnline.SetNameAndStatus( L( "Play Online" ), L( "Join the official BLACKLINE server" ) );
+	playOnline.SetPicture( PC_MULTIPLAYER );
+	playOnline.iFlags |= QMF_NOTIFY;
+	playOnline.onReleased = VoidCb( &CMenuMain::PlayOnlineCb );
+
 	practice.SetNameAndStatus( L( "Practice" ), L( "Play a match against AI bots" ) );
 	practice.SetPicture( PC_NEW_GAME );
 	practice.iFlags |= QMF_NOTIFY;
 	practice.onReleased = UI_Practice_Menu;
+
+	// BLACKLINE: the update button stays hidden until Think sees a newer version
+	bUpdateFound = false;
+	szUpdateName[0] = szUpdateMsg[0] = 0;
+	update.SetNameAndStatus( szUpdateName, L( "Download and install the new version" ) );
+	update.SetPicture( PC_UPDATE );
+	update.iFlags |= QMF_NOTIFY;
+	update.onReleased = VoidCb( &CMenuMain::UpdateDialogCb );
+
+	const char *ver = EngFuncs::GetCvarString( "bl_version" );
+	if( ver[0] ) snprintf( szVersion, sizeof( szVersion ), "v%s", ver );
+	else szVersion[0] = 0;
+	versionLabel.szName = szVersion;
+	versionLabel.iFlags = QMF_INACTIVE | QMF_DROPSHADOW;
+	versionLabel.colorBase = uiColorHelp;
+	versionLabel.SetCharSize( QM_SMALLFONT );
 
 	multiPlayer.SetNameAndStatus( L( "GameUI_Multiplayer" ), L( "StringsList_198" ) );
 	multiPlayer.SetPicture( PC_MULTIPLAYER );
@@ -281,6 +384,7 @@ void CMenuMain::_Init( void )
 	}
 
 	dialog.Link( this );
+	updateDialog.Link( this );
 
 	AddItem( banner );
 	AddItem( console );
@@ -301,6 +405,8 @@ void CMenuMain::_Init( void )
 	if ( bShowSaveRestore )
 		AddItem( saveRestore );
 
+	AddItem( update );
+	AddItem( playOnline );
 	AddItem( practice );
 	AddItem( multiPlayer );
 
@@ -308,6 +414,7 @@ void CMenuMain::_Init( void )
 		AddItem( customGame );
 
 	AddItem( quit );
+	AddItem( versionLabel );
 	AddItem( minimizeBtn );
 	AddItem( quitButton );
 }
@@ -348,6 +455,22 @@ void CMenuMain::VidInit( bool connected )
 
 	practice.SetCoord( hoffset, yoffset );
 	yoffset -= ygap;
+
+	// Play Online: only while not in a game (Resume game and Disconnect take its place then)
+	if( !connected )
+	{
+		playOnline.SetCoord( hoffset, yoffset );
+		yoffset -= ygap;
+
+		// the update button sits right above it, and only while not in a game either
+		if( bUpdateFound )
+		{
+			update.SetCoord( hoffset, yoffset );
+			yoffset -= ygap;
+		}
+	}
+
+	versionLabel.SetCoord( hoffset, previews_voffset + ygap * 2 );
 
 	bool single = gpGlobals->maxClients < 2;
 
@@ -394,6 +517,8 @@ void CMenuMain::VidInit( bool connected )
 	yoffset -= ygap;
 
 	// now figure out what's visible
+	playOnline.SetVisibility( !connected );
+	update.SetVisibility( bUpdateFound && !connected );
 	resumeGame.SetVisibility( connected );
 	disconnect.SetVisibility( connected && !single );
 
@@ -429,10 +554,44 @@ void CMenuMain::Think()
 			console.Hide();
 	}
 
+	// BLACKLINE: ask the release page once per session, then wait for the engine's answer
+	static bool asked = false;
+	if( !asked )
+	{
+		asked = true;
+		EngFuncs::ClientCmd( false, "bl_update_check\n" );
+	}
+
+	if( !bUpdateFound )
+	{
+		const char *newver = EngFuncs::GetCvarString( "bl_update_version" );
+		if( newver[0] )
+		{
+			bUpdateFound = true;
+			snprintf( szUpdateName, sizeof( szUpdateName ), "Update to v%s", newver );
+			snprintf( szUpdateMsg, sizeof( szUpdateMsg ),
+				"BLACKLINE v%s is available.\nThe game closes, updates itself\nand starts again.", newver );
+			update.SetNameAndStatus( szUpdateName, L( "Download and install the new version" ) );
+
+			// lay the buttons out again, as after a disconnect
+			VidInit( CL_IsActive( ));
+			CalcPosition();
+			CalcSizes();
+			VidInitItems();
+		}
+	}
+
 	CMenuFramework::Think();
 }
 
 ADD_MENU( menu_main, CMenuMain, UI_Main_Menu );
+
+// BLACKLINE: joins the official server, as the Play Online button does (bindable)
+static void UI_PlayOnline_f( void )
+{
+	menu_main->PlayOnlineCb();
+}
+ADD_COMMAND( menu_playonline, UI_PlayOnline_f );
 
 /*
 =================
