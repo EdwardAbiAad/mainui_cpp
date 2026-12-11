@@ -12,6 +12,7 @@ The choices are kept in ui_practice_* cvars (registered in UI_Init, saved in con
 #include "SpinControl.h"
 #include "Action.h"
 #include "YesNoMessageBox.h"
+#include "PlayerIntroduceDialog.h"
 #include "StringArrayModel.h"
 #include "StringVectorModel.h"
 
@@ -220,6 +221,11 @@ void CMenuPractice::Show()
 {
 	SyncFromCvars();
 	CMenuFramework::Show();
+
+	// the name you first play under is registered to your profile: ask for it
+	// before the first game, like the Multiplayer page does
+	if( !UI::Names::CheckIsNameValid( EngFuncs::GetCvarString( "name" )))
+		UI_PlayerIntroduceDialog_Show( this );
 }
 
 void CMenuPractice::StartFromCvars()

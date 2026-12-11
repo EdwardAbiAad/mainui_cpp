@@ -40,6 +40,17 @@ private:
 public:
 	CMenuPlayerSetup() : CMenuFramework( "CMenuPlayerSetup" ), msgBox( true ) { }
 
+	// BLACKLINE: servers register the name you first join with and keep you on
+	// it, so the name is chosen once (in the dialog that asks for it) and the
+	// field here only shows it
+	void Show() override
+	{
+		bool chosen = UI::Names::CheckIsNameValid( EngFuncs::GetCvarString( "name" ));
+		name.SetGrayed( chosen );
+		name.SetInactive( chosen );
+		CMenuFramework::Show();
+	}
+
 	void SetConfig();
 	void UpdateModel();
 	void UpdateLogo();
